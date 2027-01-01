@@ -100,7 +100,8 @@ h2{margin:24px 0 8px}
 <label>Username</label><input class="inp" id="user" placeholder="Username kita" autocomplete="username">
 <label>PIN 6 digit</label><input class="inp" id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" oninput="pinDots()" onkeydown="if(event.key=='Enter')login()">
 <div class="pinDots" id="pinDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<button class="btn lBtn" onclick="login()">Masuk</button></div>
+<button class="btn lBtn" onclick="login()">Masuk</button>
+<button class="btn lBtn" style="background:#fff;color:#2e2c2a;border:1px solid #ddd;margin-top:10px" onclick="masukGoogle()">Masuk dengan Google</button></div>
 <p class="mut lFoot">364Note · akun utama kita</p></div>
 
 <div id="app" class="hidden">
@@ -170,7 +171,10 @@ if(!db.prices)db.prices=seedPrice;
 if(!db.awalNol){db.awal=0;db.awalNol=1;save()}
 if(!db.kasBersih){db.cash=[];db.awal=0;db.kasBersih=1;save()}
 if(!db.orderBersih){db.orders=[];db.orderBersih=1;save()}
-$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v9 Firebase)'
+$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v10 Firebase)'
+async function masukGoogle(){if(!window.fbGoogle)return alert('Firebase belum siap, tunggu sebentar terus coba lagi');
+try{let r=await fbGoogle();muatDb(r.u);if(r.db){db=r.db;save()}else if(window.cloudSave)cloudSave(db,true);
+sessionStorage.setItem('in',r.u);start()}catch(e){alert(e.message||e)}}
 async function keluar(){if(window.fbKeluar)await fbKeluar();sessionStorage.removeItem('in');location.reload()}
 function pinDots(){[...$('pinDots').children].forEach((d,i)=>d.classList.toggle('on',i<$('pin').value.length))}
 async function login(){let u=$('user').value.trim().toLowerCase().replace(/\s+/g,'.'),p=$('pin').value;
@@ -266,7 +270,7 @@ const firebaseConfig={apiKey:"AIzaSyBUk_s3B2OAUiIhs9Som3cGwQWA85HgrT4",authDomai
 // ==============================================
 if(!firebaseConfig.apiKey.startsWith('ISI_')){
 const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-const {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+const {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
 const {getFirestore,doc,getDoc,setDoc}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
 let uid=null,timer=null;
@@ -282,9 +286,14 @@ catch(e){if(e.code==='auth/email-already-in-use')throw new Error('Username sudah
 window.cloudSave=(data,sekarang)=>{if(!uid)return;clearTimeout(timer);
  const kirim=()=>setDoc(doc(fs,'users',uid),{db:data,updated:Date.now()}).catch(()=>{});
  if(sekarang)kirim();else timer=setTimeout(kirim,800)};
+window.fbGoogle=async()=>{try{let c=await signInWithPopup(auth,new GoogleAuthProvider());
+let u=(c.user.displayName||c.user.email.split('@')[0]);let r=await ambil(c.user);return{u:u,db:r?r.db:null}}
+catch(e){if(e.code==='auth/unauthorized-domain')throw new Error('Domain belum diizinkan broo: Firebase > Authentication > Settings > Authorized domains > Add domain > 364project.github.io');
+if(e.code==='auth/popup-closed-by-user')throw new Error('Popup Google-nya ketutup, coba lagi');
+throw new Error('Gagal masuk Google: '+e.code)}};
 window.fbKeluar=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{if(user&&!sessionStorage.getItem('in')){
- let u=user.email.split('@')[0];sessionStorage.setItem('in',u);
+ let u=user.displayName||user.email.split('@')[0];sessionStorage.setItem('in',u);
  if(window.muatDb)muatDb(u);let r=await ambil(user);if(r&&r.db){window.db=r.db}
  if(window.start)start()}});
 }
