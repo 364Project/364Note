@@ -125,7 +125,7 @@ h2{margin:24px 0 8px}
 <div class="tabs"><button id="tab-ringkasan" class="on" onclick="jTab('ringkasan')">Ringkasan</button><button id="tab-order" onclick="jTab('order')">Order</button><button id="tab-harga" onclick="jTab('harga')">Harga</button></div>
 <div id="j-ringkasan">
 <div class="card"><div style="font-weight:700">TOTAL NILAI ORDER</div><div class="saldo" id="jTotal"></div><p id="jCount" style="opacity:.85"></p><div style="display:flex;justify-content:space-between;gap:12px"><button class="btn" onclick="addOrder()">+ Catat order</button><button class="btn btn2" onclick="debitOrder()">Debit</button></div></div>
-<div class="dlCard"><b style="font-size:22px">Data bulanan tanpa harga</b><p class="mut">Buat dikasih ke orang: isinya tanggal, order, dan banyaknya aja — harga nggak ikut. File CSV, bisa dibuka di Excel / Google Sheets.</p>
+<div class="dlCard"><b style="font-size:22px">Data bulanan tanpa harga</b><p class="mut">Buat dikasih ke orang: isinya tanggal, order, dan banyaknya aja — harga nggak ikut. File PDF A5, ada header dan username kita.</p>
 <select id="bulanJahit" onchange="render()"></select>
 <div class="dlRow"><button class="btn darkBtn" onclick="unduhJahit(false)">↓ Unduh rinci</button><button class="btn btn2" onclick="unduhJahit(true)">↓ Unduh ringkasan</button></div>
 <p class="mut">Rinci = satu baris per catatan. Ringkasan = total per jenis order.</p></div>
@@ -171,7 +171,7 @@ if(!db.prices)db.prices=seedPrice;
 if(!db.awalNol){db.awal=0;db.awalNol=1;save()}
 if(!db.kasBersih){db.cash=[];db.awal=0;db.kasBersih=1;save()}
 if(!db.orderBersih){db.orders=[];db.orderBersih=1;save()}
-$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v12 Firebase)'
+$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v13 Firebase)'
 async function masukGoogle(){for(let i=0;i<50&&!window.fbGoogle;i++)await new Promise(r=>setTimeout(r,200));
 if(!window.fbGoogle)return alert('Firebase belum kemuat broo, internet lagi pelan. Coba lagi sebentar');
 try{let r=await fbGoogle();muatDb(r.u);if(r.db){db=r.db;save()}else if(window.cloudSave)cloudSave(db,true);
@@ -192,14 +192,14 @@ function cycleTheme(){let urut=['hitam','cream','navy'];setTheme(urut[(urut.inde
 function setTheme(t){db.theme=t;document.body.dataset.theme=t;save()}
 function bulan(){let s=[...new Set([...db.cash,...db.orders].map(x=>x[0].slice(0,7)))].sort().reverse();
 $('bulanOrder').innerHTML='<option value="">Semua bulan</option>'+s.map(b=>`<option>${b}</option>`).join('');for(let id of['bulanKas','bulanJahit'])$(id).innerHTML=s.map(b=>`<option>${b}</option>`).join('')}
-function show(x){$('beranda').classList.toggle('hidden',x!='home');$('home').classList.toggle('hidden',x!='home');$('jahit').classList.toggle('hidden',x!='jahit')}
+function show(x){$('beranda').classList.toggle('hidden',x!='home');$('home').classList.toggle('hidden',x!='home');$('jahit').classList.toggle('hidden',x!='jahit');if(x=='jahit')renderJahit()}
 function render(){let masuk=db.cash.filter(x=>x[2]=='debet').reduce((a,x)=>a+x[3],0),keluar=db.cash.filter(x=>x[2]=='kredit').reduce((a,x)=>a+x[3],0);
 $('saldo').textContent=hide?'Rp********':rp(db.awal+masuk-keluar);
 $('ringkas').textContent=`Saldo awal ${rp(db.awal)} · masuk ${rp(masuk)} · keluar ${rp(keluar)}`;
 let b=$('bulanKas').value;$('kas').innerHTML=db.cash.filter(x=>x[0].startsWith(b)).slice().reverse().map(x=>
 `<div class="row"><div><b>${x[1]}</b><div class="mut">${x[0]} · ${x[2]=='debet'?'Debit (masuk)':'Kredit (keluar)'}</div></div><div class="${x[2]=='debet'?'plus':'minus'}">${x[2]=='debet'?'+':'-'}${rp(x[3])}</div></div>`).join('')||'<p class="mut">Kosong</p>';
 let bj=$('bulanJahit').value;$('orders').innerHTML=db.orders.filter(x=>x[0].startsWith(bj)).slice().reverse().map(x=>
-`<div class="row"><div><b>${x[1]}</b><div class="mut">${x[0]}</div></div><b>${x[2]} pcs</b></div>`).join('')||'<p class="mut">Kosong</p>'}
+`<div class="row"><div><b>${x[1]}</b><div class="mut">${x[0]}</div></div><b>${x[2]} pcs</b></div>`).join('')||'<p class="mut">Kosong</p>';renderJahit()}
 let mKind,mLabel;
 function addCash(kind,label){mKind=kind;mLabel=label;
 $('mTitle').textContent=label=='Debit'?'Debit':label;
