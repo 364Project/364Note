@@ -118,7 +118,7 @@ h2{margin:24px 0 8px}
 </div>
 <div id="home"><h2>Riwayat Transaksi</h2>
 <select id="bulanKas" onchange="render()"></select>
-<button class="btn" onclick="unduhKas()">Unduh transkrip bulan ini</button><div id="kas"></div></div>
+<button class="btn" onclick="unduhKas()">Unduh PDF bulan ini</button><div id="kas"></div></div>
 
 <div id="jahit" class="hidden">
 <div class="jHead"><button class="back" onclick="show('home')">‹ Beranda</button><h2 id="jTitle">Buku Jahit</h2></div>
@@ -171,7 +171,7 @@ if(!db.prices)db.prices=seedPrice;
 if(!db.awalNol){db.awal=0;db.awalNol=1;save()}
 if(!db.kasBersih){db.cash=[];db.awal=0;db.kasBersih=1;save()}
 if(!db.orderBersih){db.orders=[];db.orderBersih=1;save()}
-$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v10 Firebase)'
+$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v11 Firebase)'
 async function masukGoogle(){if(!window.fbGoogle)return alert('Firebase belum siap, tunggu sebentar terus coba lagi');
 try{let r=await fbGoogle();muatDb(r.u);if(r.db){db=r.db;save()}else if(window.cloudSave)cloudSave(db,true);
 sessionStorage.setItem('in',r.u);start()}catch(e){alert(e.message||e)}}
@@ -257,45 +257,62 @@ db.cash.push([new Date().toISOString().slice(0,10),'Debit Buku Jahit','debet',to
 blm.forEach(x=>x[4]=1);save();bulan();render();alert(rp(total)+' masuk ke saldo broo')}
 function addOrder(){openOrder()}
 function dl(nama,isi){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+isi],{type:'text/csv'}));a.download=nama;a.click()}
+
+function escPdf(t){return String(t??'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,'')}
+function buatPDF(namaFile,judul,bulan,kolom,lebar,baris,ringkasan){
+ let user=sessionStorage.getItem('in')||'-';
+ let namaBulan=new Date(bulan+'-02').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ let perHalaman=34,halaman=[];
+ for(let i=0;i<Math.max(baris.length,1);i+=perHalaman)halaman.push(baris.slice(i,i+perHalaman));
+ let objects=[],add=o=>{objects.push(o);return objects.length};
+ let font=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ let fontB=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+ let pagesId=add('PAGES_PLACEHOLDER'),pageIds=[];let catalogId=add('<< /Type /Catalog /Pages '+pagesId+' 0 R >>');
+ halaman.forEach((rows,hi)=>{
+  let c='',y=595;
+  // header band
+  c+='0.16 0.15 0.14 rg 0 525 420 70 re f\n';
+  c+='1 1 1 rg BT /F2 22 Tf 28 558 Td (364) Tj ET\n';
+  c+='0.85 0.55 0.25 rg BT /F2 22 Tf 68 558 Td (Note) Tj ET\n';
+  c+='0.85 0.83 0.80 rg BT /F1 9 Tf 28 540 Td ('+escPdf(judul)+'  -  '+escPdf(namaBulan)+') Tj ET\n';
+  c+='1 1 1 rg BT /F2 10 Tf 300 558 Td ('+escPdf(user.slice(0,22))+') Tj ET\n';
+  c+='0.85 0.83 0.80 rg BT /F1 8 Tf 300 540 Td (Akun) Tj ET\n';
+  y=500;
+  // kolom header
+  c+='0.93 0.92 0.90 rg 24 '+(y-4)+' 372 18 re f\n';
+  let x=28;c+='0.18 0.17 0.16 rg ';
+  kolom.forEach((k,i)=>{c+='BT /F2 8.5 Tf '+x+' '+y+' Td ('+escPdf(k)+') Tj ET\n';x+=lebar[i]});
+  y-=16;
+  if(!rows.length){c+='0.45 0.44 0.42 rg BT /F1 9 Tf 28 '+y+' Td (Tidak ada data bulan ini.) Tj ET\n'}
+  rows.forEach((r,ri)=>{
+   if(ri%2){c+='0.97 0.96 0.95 rg 24 '+(y-4)+' 372 15 re f\n'}
+   let xx=28;c+='0.18 0.17 0.16 rg ';
+   r.forEach((v,i)=>{let t=String(v??'');let maks=Math.floor(lebar[i]/4.6);if(t.length>maks)t=t.slice(0,maks-1)+'..';
+    c+='BT /F1 8.5 Tf '+xx+' '+y+' Td ('+escPdf(t)+') Tj ET\n';xx+=lebar[i]});
+   y-=15});
+  if(hi===halaman.length-1&&ringkasan.length){
+   y-=8;c+='0.85 0.55 0.25 RG 1.2 w 24 '+(y+12)+' m 396 '+(y+12)+' l S\n';
+   ringkasan.forEach(t=>{c+='0.18 0.17 0.16 rg BT /F2 9.5 Tf 28 '+y+' Td ('+escPdf(t)+') Tj ET\n';y-=15})}
+  c+='0.55 0.54 0.52 rg BT /F1 7.5 Tf 28 26 Td (364Note - '+escPdf(user)+') Tj ET\n';
+  c+='BT /F1 7.5 Tf 360 26 Td ('+(hi+1)+' / '+halaman.length+') Tj ET\n';
+  let stream=add('<< /Length '+c.length+' >>\nstream\n'+c+'endstream');
+  let page=add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 420 595] /Resources << /Font << /F1 '+font+' 0 R /F2 '+fontB+' 0 R >> >> /Contents '+stream+' 0 R >>');
+  pageIds.push(page)});
+ objects[pagesId-1]='<< /Type /Pages /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] /Count '+pageIds.length+' >>';
+ let out='%PDF-1.4\n',offsets=[0];
+ objects.forEach((o,i)=>{offsets.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+ let xref=out.length;
+ out+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+ for(let i=1;i<=objects.length;i++)out+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+ out+='trailer\n<< /Size '+(objects.length+1)+' /Root '+catalogId+' 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+ let a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
+ a.download=namaFile;a.click()}
+
 function unduhKas(){let b=$('bulanKas').value,r=db.cash.filter(x=>x[0].startsWith(b));
-dl('364Note-Kas-'+b+'.csv','Tanggal,Uraian,Debit,Kredit\n'+r.map(x=>[x[0],'"'+x[1]+'"',x[2]=='debet'?x[3]:'',x[2]=='kredit'?x[3]:''].join(',')).join('\n'))}
-function unduhJahit(ringkas){let b=$('bulanJahit').value,r=db.orders.filter(x=>x[0].startsWith(b));
-if(!ringkas)return dl('BukuJahit-Rinci-'+b+'.csv','Tanggal,Order,Banyak\n'+r.map(x=>[x[0],'"'+x[1]+'"',x[2]].join(',')).join('\n'));
-let m={};r.forEach(x=>m[x[1]]=(m[x[1]]||0)+(+x[2]||0));
-dl('BukuJahit-Ringkasan-'+b+'.csv','Order,Total Banyak\n'+Object.entries(m).map(x=>'"'+x[0]+'",'+x[1]).join('\n'))}
-window.muatDb=muatDb;window.start=start;Object.defineProperty(window,'db',{get:()=>db,set:v=>db=v});let sesi=sessionStorage.getItem('in');if(sesi&&sesi!='1'){muatDb(sesi);start()}
-</script><script>if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js')</script><script type="module">
-// ====== ISI CONFIG FIREBASE KAMU DI SINI ======
-const firebaseConfig={apiKey:"AIzaSyBUk_s3B2OAUiIhs9Som3cGwQWA85HgrT4",authDomain:"note-ca378.firebaseapp.com",projectId:"note-ca378",storageBucket:"note-ca378.firebasestorage.app",messagingSenderId:"545131710999",appId:"1:545131710999:web:e48566e444d0b8bf0caa52"};
-// ==============================================
-if(!firebaseConfig.apiKey.startsWith('ISI_')){
-const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-const {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
-const {getFirestore,doc,getDoc,setDoc}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
-let uid=null,timer=null;
-const email=u=>u+'@364note.app',pass=p=>'364Note-'+p;
-async function ambil(user){uid=user.uid;let snap=await getDoc(doc(fs,'users',uid));return snap.exists()?{db:snap.data().db}:null}
-window.fbLogin=async(u,p)=>{try{let c=await signInWithEmailAndPassword(auth,email(u),pass(p));return await ambil(c.user)}
-catch(e){if(e.code==='auth/invalid-credential'||e.code==='auth/user-not-found'){
- // bedakan: coba daftar belakangan, di sini anggap belum terdaftar / PIN salah
- return 'daftar'}
- throw new Error('Gagal masuk: '+e.code)}};
-window.fbDaftar=async(u,p)=>{try{let c=await createUserWithEmailAndPassword(auth,email(u),pass(p));uid=c.user.uid;return null}
-catch(e){if(e.code==='auth/email-already-in-use')throw new Error('Username sudah dipakai, PIN-nya yang salah broo');throw new Error('Gagal daftar: '+e.code)}};
-window.cloudSave=(data,sekarang)=>{if(!uid)return;clearTimeout(timer);
- const kirim=()=>setDoc(doc(fs,'users',uid),{db:data,updated:Date.now()}).catch(()=>{});
- if(sekarang)kirim();else timer=setTimeout(kirim,800)};
-window.fbGoogle=async()=>{try{let c=await signInWithPopup(auth,new GoogleAuthProvider());
-let u=(c.user.displayName||c.user.email.split('@')[0]);let r=await ambil(c.user);return{u:u,db:r?r.db:null}}
-catch(e){if(e.code==='auth/unauthorized-domain')throw new Error('Domain belum diizinkan broo: Firebase > Authentication > Settings > Authorized domains > Add domain > 364project.github.io');
-if(e.code==='auth/popup-closed-by-user')throw new Error('Popup Google-nya ketutup, coba lagi');
-throw new Error('Gagal masuk Google: '+e.code)}};
-window.fbKeluar=()=>signOut(auth);
-onAuthStateChanged(auth,async user=>{if(user&&!sessionStorage.getItem('in')){
- let u=user.displayName||user.email.split('@')[0];sessionStorage.setItem('in',u);
- if(window.muatDb)muatDb(u);let r=await ambil(user);if(r&&r.db){window.db=r.db}
- if(window.start)start()}});
-}
+let deb=r.filter(x=>x[2]=='debet').reduce((a,x)=>a+ +x[3],0),kre=r.filter(x=>x[2]=='kredit').reduce((a,x)=>a+ +x[3],0);
+buatPDF('364Note-Kas-'+b+'.pdf','Riwayat Transaksi',b,['Tanggal','Uraian','Debit','Kredit'],[62,150,80,80],
+r.map(x=>[x[0],x[1],x[2]=='debet'?rp(x[3]):'-',x[2]=='kredit'?rp(x[3]):'-']),
+['Total Debit   : '+rp(deb),'Total Kredit  : '+rp(kre),'Selisih       : '+rp(deb-kre)])}
 </script>
 </body></html>
