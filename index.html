@@ -170,10 +170,10 @@ if(!db.prices)db.prices=seedPrice;
 if(!db.awalNol){db.awal=0;db.awalNol=1;save()}
 if(!db.kasBersih){db.cash=[];db.awal=0;db.kasBersih=1;save()}
 if(!db.orderBersih){db.orders=[];db.orderBersih=1;save()}
-$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v8 Firebase)'
+$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v9 Firebase)'
 async function keluar(){if(window.fbKeluar)await fbKeluar();sessionStorage.removeItem('in');location.reload()}
 function pinDots(){[...$('pinDots').children].forEach((d,i)=>d.classList.toggle('on',i<$('pin').value.length))}
-async function login(){let u=$('user').value.trim().toLowerCase(),p=$('pin').value;
+async function login(){let u=$('user').value.trim().toLowerCase().replace(/\s+/g,'.'),p=$('pin').value;
 if(!/^[a-z0-9._-]{3,30}$/.test(u))return alert('Username 3-30 karakter: huruf kecil, angka, titik, strip, underscore');
 if(!/^\d{6}$/.test(p))return alert('PIN harus 6 digit angka');
 if(window.fbLogin){try{let r=await fbLogin(u,p);if(r==='daftar'){if(!confirm('Username "'+u+'" belum terdaftar. Daftar akun baru?'))return;r=await fbDaftar(u,p)}
