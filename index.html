@@ -6,11 +6,11 @@ body[data-theme=cream]{--bg:#f2fbf9;--card:#0b5f5c;--ink:#12312f;--mut:#6b8582;-
 body[data-theme=navy]{--bg:#eef2ff;--card:#14265c;--ink:#14265c;--mut:#7180a8;--acc:#c6e94c;--soft:#fff;--oncard:#fff}
 .wrap{max-width:520px;margin:auto;padding:20px 16px 40px}header{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:32px;font-weight:900}.logo span{color:var(--acc)}select,.inp{width:100%;padding:13px;border:1px solid #ddd;border-radius:14px;background:#fff;margin:6px 0}
-.theme{width:auto}.card{background:var(--card);color:var(--oncard);border-radius:26px;padding:22px;margin:16px 0}.saldo{font-size:34px;font-weight:900}
+.theme{width:auto}.card{background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.25),transparent 45%),var(--card);color:var(--oncard);border-radius:28px;padding:24px;margin:16px 0;box-shadow:0 14px 30px rgba(0,0,0,.12)}.saldo{font-size:34px;font-weight:900}
 .btn{background:var(--acc);border:0;border-radius:999px;padding:13px 18px;font-weight:800;cursor:pointer;color:#111}
 body[data-theme=cream] .btn{color:#fff}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
-.feat{background:var(--soft);border:0;border-radius:22px;padding:20px 6px;font-weight:800;cursor:pointer}.feat i{display:block;font-size:28px;font-style:normal;margin-bottom:8px}
-.row{background:var(--soft);border-radius:18px;padding:14px;margin:8px 0;display:flex;justify-content:space-between;gap:10px}.mut{color:var(--mut);font-size:13px}
+.feat{background:none;border:0;padding:4px;font-weight:800;cursor:pointer;color:var(--ink)}.feat i{display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0 auto 8px;border-radius:24px;font-size:30px;font-style:normal;background:#8fd8d2}.feat:nth-child(2) i{background:#aebcf5}.feat:nth-child(3) i{background:#d7e94c}
+.row{background:var(--soft);border-radius:20px;padding:16px;margin:8px 0;box-shadow:0 4px 14px rgba(0,0,0,.04);display:flex;justify-content:space-between;gap:10px}.mut{color:var(--mut);font-size:13px}
 .plus{color:#0a8a6a;font-weight:900}.minus{font-weight:900}.hidden{display:none}.eye{background:none;border:0;color:inherit;font-size:20px;cursor:pointer}
 h2{margin:24px 0 8px}.del{background:none;border:0;cursor:pointer}
 </style></head><body data-theme="hitam"><div class="wrap">
@@ -47,7 +47,7 @@ h2{margin:24px 0 8px}.del{background:none;border:0;cursor:pointer}
 const seedCash=[["2026-12-07","Benang Jahit","kredit",25000],["2026-12-09","Vermak","debet",20000],["2026-12-17","bodycare","kredit",203000],["2026-12-19","Bahan","kredit",240000],["2026-12-19","Baso","kredit",60000]];
 const seedOrder=[["2026-11-29","Kemeja Pendek",4],["2026-11-30","Kemeja Pendek",4],["2026-12-03","Kemeja Pendek",3],["2026-12-05","Kemeja Pendek",3],["2026-12-07","Vermak Rompi",""],["2026-12-09","Kemeja Pendek",6],["2026-12-10","Kemeja Panjang",2],["2026-12-10","Pasang Atribut",5],["2026-12-10","Lobang Kancing",2],["2026-12-15","Kemeja Panjang",1],["2026-12-15","Kemeja Pendek",3],["2026-12-16","Kemeja Panjang",1],["2026-12-16","Kemeja Pendek",3],["2026-12-17","Kemeja Pendek",1],["2026-12-17","Pasang Atribut",2],["2026-12-17","Vermak",2],["2026-12-21","Kemeja Pendek",5],["2026-12-24","Kemeja Panjang",3],["2026-12-24","Kemeja Pendek",1],["2026-12-24","Lobang Kancing",4],["2026-12-28","Kemeja Panjang",2],["2026-12-28","Kemeja Pendek",5],["2026-12-28","Lobang Kancing",7]];
 let db=JSON.parse(localStorage.getItem('364note')||'null')||{awal:4000000,cash:seedCash,orders:seedOrder,theme:'hitam'};
-let hide=false;const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+let hide=true;const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const save=()=>localStorage.setItem('364note',JSON.stringify(db));
 if(!localStorage.getItem('364note-akun')){$('lt').textContent='Buat akun dulu';$('lmsg').textContent='Pertama kali: bikin username + PIN 6 digit.'}
 function login(){let u=$('user').value.trim(),p=$('pin').value;if(!u||!/^\d{6}$/.test(p))return alert('Username wajib, PIN harus 6 digit angka');
