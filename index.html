@@ -171,7 +171,7 @@ if(!db.prices)db.prices=seedPrice;
 if(!db.awalNol){db.awal=0;db.awalNol=1;save()}
 if(!db.kasBersih){db.cash=[];db.awal=0;db.kasBersih=1;save()}
 if(!db.orderBersih){db.orders=[];db.orderBersih=1;save()}
-$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v14 Firebase)'
+$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v15 Firebase)'
 async function masukGoogle(){for(let i=0;i<50&&!window.fbGoogle;i++)await new Promise(r=>setTimeout(r,200));
 if(!window.fbGoogle)return alert('Firebase belum kemuat broo, internet lagi pelan. Coba lagi sebentar');
 try{let r=await fbGoogle();muatDb(r.u);if(r.db){db=r.db;save()}else if(window.cloudSave)cloudSave(db,true);
@@ -336,7 +336,7 @@ const {getFirestore,doc,getDoc,setDoc}=await import('https://www.gstatic.com/fir
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
 let uid=null,timer=null;
 const email=u=>u+'@364note.app',pass=p=>'364Note-'+p;
-async function ambil(user){uid=user.uid;let snap=await getDoc(doc(fs,'users',uid));return snap.exists()?{db:snap.data().db}:null}
+async function ambil(user){uid=user.uid;let snap=await getDoc(doc(fs,'users',uid));if(!snap.exists())return null;let d=snap.data().db;return{db:typeof d=='string'?JSON.parse(d):d}}
 window.fbLogin=async(u,p)=>{try{let c=await signInWithEmailAndPassword(auth,email(u),pass(p));return await ambil(c.user)}
 catch(e){if(e.code==='auth/invalid-credential'||e.code==='auth/user-not-found'){
  // bedakan: coba daftar belakangan, di sini anggap belum terdaftar / PIN salah
@@ -345,7 +345,7 @@ catch(e){if(e.code==='auth/invalid-credential'||e.code==='auth/user-not-found'){
 window.fbDaftar=async(u,p)=>{try{let c=await createUserWithEmailAndPassword(auth,email(u),pass(p));uid=c.user.uid;return null}
 catch(e){if(e.code==='auth/email-already-in-use')throw new Error('Username sudah dipakai, PIN-nya yang salah broo');throw new Error('Gagal daftar: '+e.code)}};
 window.cloudSave=(data,sekarang)=>{if(!uid)return;clearTimeout(timer);
- const kirim=()=>setDoc(doc(fs,'users',uid),{db:data,updated:Date.now()}).catch(()=>{});
+ const kirim=()=>{try{setDoc(doc(fs,'users',uid),{db:JSON.stringify(data),updated:Date.now()}).catch(()=>{})}catch(e){}};
  if(sekarang)kirim();else timer=setTimeout(kirim,800)};
 window.fbGoogle=async()=>{try{let c=await signInWithPopup(auth,new GoogleAuthProvider());
 let u=(c.user.displayName||c.user.email.split('@')[0]);let r=await ambil(c.user);return{u:u,db:r?r.db:null}}
