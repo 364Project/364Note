@@ -103,19 +103,23 @@ const seedOrder=[];
 const seedPrice=[["Kemeja Pendek",35000],["Kemeja Panjang",40000],["Celana Cargo",60000],["Vermak",10000],["Lobang Kancing",3000],["Pasang Atribut",10000]];
 let db=JSON.parse(localStorage.getItem('364note')||'null')||{awal:0,cash:seedCash,orders:seedOrder,prices:seedPrice,theme:'hitam'};
 let hide=false;const $=id=>document.getElementById(id),rp=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
-const save=()=>localStorage.setItem('364note',JSON.stringify(db));
+let dbKey='364note';const save=()=>localStorage.setItem(dbKey,JSON.stringify(db));
+const dbBaru=()=>({awal:0,cash:[],orders:[],prices:seedPrice,theme:'hitam',awalNol:1,kasBersih:1,orderBersih:1});
+function muatDb(u){dbKey='364note-'+u;db=JSON.parse(localStorage.getItem(dbKey)||'null');if(!db){let lama=localStorage.getItem('364note');db=lama&&!localStorage.getItem('364note-pindah')?JSON.parse(lama):dbBaru();localStorage.setItem('364note-pindah','1');save()}}
 if(!db.prices)db.prices=seedPrice;
 if(!db.awalNol){db.awal=0;db.awalNol=1;save()}
 if(!db.kasBersih){db.cash=[];db.awal=0;db.kasBersih=1;save()}
 if(!db.orderBersih){db.orders=[];db.orderBersih=1;save()}
-if(!localStorage.getItem('364note-akun')){$('lt').textContent='Buat akun dulu';$('lmsg').textContent='Pertama kali: bikin username + PIN 6 digit.'}
+$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar.'
 function pinDots(){[...$('pinDots').children].forEach((d,i)=>d.classList.toggle('on',i<$('pin').value.length))}
 function login(){let u=$('user').value.trim(),p=$('pin').value;if(!u||!/^\d{6}$/.test(p))return alert('Username wajib, PIN harus 6 digit angka');
-let a=localStorage.getItem('364note-akun'),v=u+':'+btoa(p);
-if(!a)localStorage.setItem('364note-akun',v);else if(a!==v)return alert('Username / PIN salah');
-sessionStorage.setItem('in','1');start()}
+let akun=JSON.parse(localStorage.getItem('364note-akun2')||'{}');
+if(!Object.keys(akun).length){let lama=localStorage.getItem('364note-akun');if(lama){let i=lama.indexOf(':');akun[lama.slice(0,i)]=lama.slice(i+1)}}
+if(!(u in akun)){if(!confirm('Username "'+u+'" belum terdaftar. Daftar akun baru?'))return;akun[u]=btoa(p);localStorage.setItem('364note-akun2',JSON.stringify(akun))}
+else if(akun[u]!==btoa(p))return alert('PIN salah broo');
+sessionStorage.setItem('in',u);muatDb(u);start()}
 if(!localStorage.getItem('364note-akun')){$('lt').textContent='Buat akun dulu';$('lmsg').textContent='Pertama kali di HP ini: bikin username dan PIN 6 digit, nanti itu yang dipakai masuk.'}
-function start(){let ak=localStorage.getItem('364note-akun');if(ak)$('namaAkun').textContent=ak.split(':')[0];$('login').classList.add('hidden');$('app').classList.remove('hidden');setTheme(db.theme);bulan();render()}
+function start(){let ak=sessionStorage.getItem('in');if(ak&&ak!='1')$('namaAkun').textContent=ak;$('login').classList.add('hidden');$('app').classList.remove('hidden');setTheme(db.theme);bulan();render()}
 function cycleTheme(){let urut=['hitam','cream','navy'];setTheme(urut[(urut.indexOf(db.theme)+1)%3])}
 function setTheme(t){db.theme=t;document.body.dataset.theme=t;save()}
 function bulan(){let s=[...new Set([...db.cash,...db.orders].map(x=>x[0].slice(0,7)))].sort().reverse();
@@ -193,5 +197,5 @@ function unduhJahit(ringkas){let b=$('bulanJahit').value,r=db.orders.filter(x=>x
 if(!ringkas)return dl('BukuJahit-Rinci-'+b+'.csv','Tanggal,Order,Banyak\n'+r.map(x=>[x[0],'"'+x[1]+'"',x[2]].join(',')).join('\n'));
 let m={};r.forEach(x=>m[x[1]]=(m[x[1]]||0)+(+x[2]||0));
 dl('BukuJahit-Ringkasan-'+b+'.csv','Order,Total Banyak\n'+Object.entries(m).map(x=>'"'+x[0]+'",'+x[1]).join('\n'))}
-if(sessionStorage.getItem('in'))start();
+let sesi=sessionStorage.getItem('in');if(sesi&&sesi!='1'){muatDb(sesi);start()}
 </script><script>if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js')</script></body></html>
