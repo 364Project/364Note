@@ -171,8 +171,9 @@ if(!db.prices)db.prices=seedPrice;
 if(!db.awalNol){db.awal=0;db.awalNol=1;save()}
 if(!db.kasBersih){db.cash=[];db.awal=0;db.kasBersih=1;save()}
 if(!db.orderBersih){db.orders=[];db.orderBersih=1;save()}
-$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v11 Firebase)'
-async function masukGoogle(){if(!window.fbGoogle)return alert('Firebase belum siap, tunggu sebentar terus coba lagi');
+$('lmsg').textContent='Username yang sudah ada tinggal masuk. Username baru otomatis daftar. (v12 Firebase)'
+async function masukGoogle(){for(let i=0;i<50&&!window.fbGoogle;i++)await new Promise(r=>setTimeout(r,200));
+if(!window.fbGoogle)return alert('Firebase belum kemuat broo, internet lagi pelan. Coba lagi sebentar');
 try{let r=await fbGoogle();muatDb(r.u);if(r.db){db=r.db;save()}else if(window.cloudSave)cloudSave(db,true);
 sessionStorage.setItem('in',r.u);start()}catch(e){alert(e.message||e)}}
 async function keluar(){if(window.fbKeluar)await fbKeluar();sessionStorage.removeItem('in');location.reload()}
@@ -180,10 +181,11 @@ function pinDots(){[...$('pinDots').children].forEach((d,i)=>d.classList.toggle(
 async function login(){let u=$('user').value.trim().toLowerCase().replace(/\s+/g,'.'),p=$('pin').value;
 if(!/^[a-z0-9._-]{3,30}$/.test(u))return alert('Username 3-30 karakter: huruf kecil, angka, titik, strip, underscore');
 if(!/^\d{6}$/.test(p))return alert('PIN harus 6 digit angka');
+for(let i=0;i<50&&!window.fbLogin;i++)await new Promise(r=>setTimeout(r,200));
 if(window.fbLogin){try{let r=await fbLogin(u,p);if(r==='daftar'){if(!confirm('Username "'+u+'" belum terdaftar. Daftar akun baru?'))return;r=await fbDaftar(u,p)}
 muatDb(u);if(r&&r.db){db=r.db;save()}else if(window.cloudSave)cloudSave(db,true);
 sessionStorage.setItem('in',u);start();return}catch(e){return alert(e.message||e)}}
-alert('Firebase belum tersambung broo, config-nya belum diisi')}
+alert('Firebase-nya belum kemuat broo, internet lagi pelan. Tunggu sebentar terus tap Masuk lagi')}
 if(!localStorage.getItem('364note-akun')){$('lt').textContent='Buat akun dulu';$('lmsg').textContent='Pertama kali di HP ini: bikin username dan PIN 6 digit, nanti itu yang dipakai masuk.'}
 function start(){let ak=sessionStorage.getItem('in');if(ak&&ak!='1')$('namaAkun').textContent=ak;$('login').classList.add('hidden');$('app').classList.remove('hidden');setTheme(db.theme);bulan();render()}
 function cycleTheme(){let urut=['hitam','cream','navy'];setTheme(urut[(urut.indexOf(db.theme)+1)%3])}
@@ -257,7 +259,6 @@ db.cash.push([new Date().toISOString().slice(0,10),'Debit Buku Jahit','debet',to
 blm.forEach(x=>x[4]=1);save();bulan();render();alert(rp(total)+' masuk ke saldo broo')}
 function addOrder(){openOrder()}
 function dl(nama,isi){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+isi],{type:'text/csv'}));a.download=nama;a.click()}
-
 function escPdf(t){return String(t??'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,'')}
 function buatPDF(namaFile,judul,bulan,kolom,lebar,baris,ringkasan){
  let user=sessionStorage.getItem('in')||'-';
@@ -314,5 +315,46 @@ let deb=r.filter(x=>x[2]=='debet').reduce((a,x)=>a+ +x[3],0),kre=r.filter(x=>x[2
 buatPDF('364Note-Kas-'+b+'.pdf','Riwayat Transaksi',b,['Tanggal','Uraian','Debit','Kredit'],[62,150,80,80],
 r.map(x=>[x[0],x[1],x[2]=='debet'?rp(x[3]):'-',x[2]=='kredit'?rp(x[3]):'-']),
 ['Total Debit   : '+rp(deb),'Total Kredit  : '+rp(kre),'Selisih       : '+rp(deb-kre)])}
+function unduhJahit(ringkas){let b=$('bulanJahit').value,r=db.orders.filter(x=>x[0].startsWith(b));
+let total=r.reduce((a,x)=>a+(+x[2]||0),0);
+if(!ringkas)return buatPDF('364Note-BukuJahit-Rinci-'+b+'.pdf','Buku Jahit - Rinci',b,['Tanggal','Order','Banyak'],[70,240,62],
+r.map(x=>[x[0],x[1],x[2]]),['Total Banyak : '+total]);
+let m={};r.forEach(x=>m[x[1]]=(m[x[1]]||0)+(+x[2]||0));
+buatPDF('364Note-BukuJahit-Ringkasan-'+b+'.pdf','Buku Jahit - Ringkasan',b,['Order','Total Banyak'],[280,92],
+Object.entries(m),['Total Banyak : '+total])}
+window.muatDb=muatDb;window.start=start;Object.defineProperty(window,'db',{get:()=>db,set:v=>db=v});let sesi=sessionStorage.getItem('in');if(sesi&&sesi!='1'){muatDb(sesi);start()}
+</script><script>if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js')</script><script type="module">
+// ====== ISI CONFIG FIREBASE KAMU DI SINI ======
+const firebaseConfig={apiKey:"AIzaSyBUk_s3B2OAUiIhs9Som3cGwQWA85HgrT4",authDomain:"note-ca378.firebaseapp.com",projectId:"note-ca378",storageBucket:"note-ca378.firebasestorage.app",messagingSenderId:"545131710999",appId:"1:545131710999:web:e48566e444d0b8bf0caa52"};
+// ==============================================
+if(!firebaseConfig.apiKey.startsWith('ISI_')){
+const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+const {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+const {getFirestore,doc,getDoc,setDoc}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+let uid=null,timer=null;
+const email=u=>u+'@364note.app',pass=p=>'364Note-'+p;
+async function ambil(user){uid=user.uid;let snap=await getDoc(doc(fs,'users',uid));return snap.exists()?{db:snap.data().db}:null}
+window.fbLogin=async(u,p)=>{try{let c=await signInWithEmailAndPassword(auth,email(u),pass(p));return await ambil(c.user)}
+catch(e){if(e.code==='auth/invalid-credential'||e.code==='auth/user-not-found'){
+ // bedakan: coba daftar belakangan, di sini anggap belum terdaftar / PIN salah
+ return 'daftar'}
+ throw new Error('Gagal masuk: '+e.code)}};
+window.fbDaftar=async(u,p)=>{try{let c=await createUserWithEmailAndPassword(auth,email(u),pass(p));uid=c.user.uid;return null}
+catch(e){if(e.code==='auth/email-already-in-use')throw new Error('Username sudah dipakai, PIN-nya yang salah broo');throw new Error('Gagal daftar: '+e.code)}};
+window.cloudSave=(data,sekarang)=>{if(!uid)return;clearTimeout(timer);
+ const kirim=()=>setDoc(doc(fs,'users',uid),{db:data,updated:Date.now()}).catch(()=>{});
+ if(sekarang)kirim();else timer=setTimeout(kirim,800)};
+window.fbGoogle=async()=>{try{let c=await signInWithPopup(auth,new GoogleAuthProvider());
+let u=(c.user.displayName||c.user.email.split('@')[0]);let r=await ambil(c.user);return{u:u,db:r?r.db:null}}
+catch(e){if(e.code==='auth/unauthorized-domain')throw new Error('Domain belum diizinkan broo: Firebase > Authentication > Settings > Authorized domains > Add domain > 364project.github.io');
+if(e.code==='auth/popup-closed-by-user')throw new Error('Popup Google-nya ketutup, coba lagi');
+throw new Error('Gagal masuk Google: '+e.code)}};
+window.fbKeluar=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{if(user&&!sessionStorage.getItem('in')){
+ let u=user.displayName||user.email.split('@')[0];sessionStorage.setItem('in',u);
+ if(window.muatDb)muatDb(u);let r=await ambil(user);if(r&&r.db){window.db=r.db}
+ if(window.start)start()}});
+}
 </script>
 </body></html>
